@@ -1,0 +1,10 @@
+/cache/
+/config/
+/data/
+/state/
+/lyrics-bridge
+/dist/
+__pycache__/
+*.pyc
+.env*
+/AUDIT-*.md

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<title>Standalone media player app icon</title>
+<defs>
+<linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#353044"/><stop offset="1" stop-color="#17151e"/></linearGradient>
+<linearGradient id="ribbon" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#f5e9ff"/><stop offset="0.52" stop-color="#ccb8fa"/><stop offset="1" stop-color="#a892e8"/></linearGradient>
+<linearGradient id="fold" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#a795e8"/><stop offset="1" stop-color="#d2bfff"/></linearGradient>
+</defs>
+<path d="M42 4H86C112 4 124 16 124 42V86C124 112 112 124 86 124H42C16 124 4 112 4 86V42C4 16 16 4 42 4Z" fill="url(#tile)" stroke="#464052" stroke-width="1.5"/>
+<path d="M32 25 Q32 18 39 22 L96 54 Q108 61 96 68 L78 79 L61 69 L82 60 L32 32 Z" fill="url(#ribbon)"/>
+<path d="M32 40 L48 49 L48 75 L59 69 L75 79 L39 101 Q32 105 32 96 Z" fill="url(#fold)"/>
+</svg>

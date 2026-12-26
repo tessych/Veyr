@@ -1,0 +1,75 @@
+#!/bin/bash
+set -e
+umask 077
+base="$(dirname -- "$(realpath -e -- "$0")")"
+app_config="$base/app/shell.qml"
+show_existing() {
+    [ "$(qs ipc -p "$app_config" call duxStandalone activatePlayer 2>/dev/null)" = "dux-visible" ]
+}
+has_instance() {
+    local result
+    result="$(qs list -p "$app_config" --any-display -j 2>/dev/null)" || return 1
+    case "$result" in
+        "No running instances"*) return 1 ;;
+        "[]"|"") return 1 ;;
+        *) return 0 ;;
+    esac
+}
+# Activate only this display. An instance on another display must keep sole ownership
+# of the library, but raising an invisible window would be a false success.
+check_existing() {
+    if show_existing; then exit 0; fi
+    if has_instance; then
+        echo "Veyr is running on another display or cannot show its window. Use its tray or exit that instance normally." >&2
+        exit 75
+    fi
+}
+check_existing
+
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}/dux-media-standalone"
+export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}/dux-media-standalone"
+export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}/dux-media-standalone"
+export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/dux-media-standalone"
+export DUX_MEDIA_STATE_DIR="$XDG_STATE_HOME"
+# Serialize launch/migration. Do not overwrite previously migrated data.
+for dir in "$XDG_STATE_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME" \
+    "$XDG_STATE_HOME/local-audio" "$XDG_STATE_HOME/dms" "$XDG_CONFIG_HOME/dms" \
+    "$XDG_CONFIG_HOME/dms/config.d" "$XDG_CACHE_HOME/dms" "$XDG_CACHE_HOME/dms/imagecache"; do
+    if [ -L "$dir" ] || { [ -e "$dir" ] && [ ! -d "$dir" ]; }; then
+        echo "Veyr found an unexpected non-directory in its private storage. The original was not changed." >&2
+        exit 73
+    fi
+done
+mkdir -p "$XDG_STATE_HOME"
+chmod 700 "$XDG_STATE_HOME"
+lock="$XDG_STATE_HOME/.launch.lock"
+if [ -L "$lock" ] || { [ -e "$lock" ] && [ ! -f "$lock" ]; }; then
+    echo "Veyr cannot use a non-regular launcher lock." >&2
+    exit 73
+fi
+exec 9>>"$lock"
+if ! flock -n 9; then
+    for i in {1..50}; do
+        if show_existing; then exit 0; fi
+        sleep .1
+    done
+    echo "Veyr is already starting or running, but its window could not be activated." >&2
+    exit 75
+fi
+check_existing
+# Migrate only known configuration and state; keep files created by this or older
+# releases. Data-directory assets, backups and caches are never cloned wholesale.
+python3 "$base/migrate-offsets.py" --state "$base" "$XDG_CONFIG_HOME" "$XDG_STATE_HOME"
+mkdir -p "$XDG_CONFIG_HOME/dms/config.d" "$XDG_CACHE_HOME/dms/imagecache" "$XDG_DATA_HOME"
+chmod 700 "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_CACHE_HOME/dms" "$XDG_CACHE_HOME/dms/imagecache" "$XDG_DATA_HOME"
+# Preserve lyric-delay preferences without copying raw MPRIS URL/path keys into the new cache.
+python3 "$base/migrate-offsets.py" --offsets "$base" "$XDG_CACHE_HOME/dms/cache.json"
+export GSETTINGS_BACKEND=memory
+if [ -n "${WAYLAND_DISPLAY:-}" ]; then export QT_QPA_PLATFORM=wayland; fi
+export DMS_DISABLE_MATUGEN=1
+unset DMS_SOCKET
+export DUX_MEDIA_TRAY_ICON="$base/icons/io.github.tessychlove.veyr-symbolic.svg"
+export DUX_MEDIA_LOCAL_BACKEND="$base/local-audio/player.cjs"
+export DUX_MEDIA_LYRICS_BRIDGE="${DUX_MEDIA_LYRICS_BRIDGE:-$base/lyrics-bridge}"
+export DUX_MEDIA_ART_HELPER="$base/art-cache.py"
+exec qs -n -p "$app_config"

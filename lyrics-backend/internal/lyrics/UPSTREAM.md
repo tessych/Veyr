@@ -1,0 +1,1 @@
+Source: github.com/duxlabs-dev/dux-go/lyrics, v1.6.3-0.20261216154352-fb41940152d7. MIT; see LICENSE. The standalone Linux fork preserves provider and parser code; cache and choice I/O are hardened and cleanup is synchronous.
