@@ -112,6 +112,10 @@ DSmoothRectangle {
         HoverHandler { id: drawerHover }
         ScrollBar.vertical: StandaloneScrollbar {
             id: drawerBar
+            // Keep the thumb attached to the panel edge across live width changes.
+            anchors.right: drawerScroll.right
+            anchors.top: drawerScroll.top
+            anchors.bottom: drawerScroll.bottom
             objectName: "drawerOuterScrollbar"
             allowed: root.scrollScope === 0
             scopeActive: drawerHover.hovered

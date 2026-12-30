@@ -40,10 +40,12 @@ test=r"""
                 const form=named(player,"centralMusicSearch"), address=named(player,"centralSearchAddress"), toggle=named(playerPane,"veyrLanguageToggle");
                 const art=named(player,"adaptiveArtwork"),deck=named(player,"adaptiveDeck");
                 const scroll=named(sourcePanel,"localQueueDrawerScroll");
+                const bar=named(sourcePanel,"drawerOuterScrollbar");
                 const pos=form?form.mapToItem(body,0,0):null;
                 console.log("SIZE-DATA",JSON.stringify({phase:phase,window:[win.width,win.height], dpr:win.screen.devicePixelRatio,
                     form:form?[metric(form.width),metric(form.height),metric(pos.x),metric(pos.y)]:null,
                     field:address?metric(address.height):0,provider:named(player,"centralSearchProvider")?.height, font:Theme.fontSizeMedium,heading:Theme.fontSizeXXLarge,
+                    barGap:metric(sourcePanel.width-bar.mapToItem(sourcePanel,bar.width,0).x),
                     toolbar:toggle?Math.round(toggle.height):0,drawer:win.drawerWidth,overlay:win.overlayDrawer,
                     view:playerScroll.height,content:playerScroll.contentHeight,scrollEnd:Math.ceil(scroll?.contentHeight??0),
                     art:art?[metric(art.width),metric(art.height)]:null, deck:deck?[metric(deck.width),metric(deck.height)]:null
@@ -100,6 +102,7 @@ for factor in ('1','1.5'):
     assert frames[(420,300,'results')]['content']>small['view']
     for w,h in [(420,300),(1050,700),(720,1100),(1800,430),(2048,1365)]:
         idle=frames[(w,h,'idle')]; queue=frames[(w,h,'queue')]
+        assert abs(queue["barGap"]) <= 1,queue
         assert idle['font']==queue['font'] and idle['toolbar']==queue['toolbar']
         if (w,h) in prior: assert prior[w,h]==(idle['form'][0],idle['font'],idle['toolbar']), idle
         prior[w,h]=(idle['form'][0],idle['font'],idle['toolbar'])
