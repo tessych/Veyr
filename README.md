@@ -2,12 +2,12 @@
 
 A Linux music player by [tessych](https://github.com/tessych). Search YouTube and SoundCloud, build playlists, and follow synced lyrics in a player that takes its colors from the cover art.
 
-[Linux builds](https://github.com/tessych/Veyr/actions/workflows/build.yml) · [Veyr for Android](https://github.com/tessych/Veyr-Mobile)
+[Download Linux x86_64](https://github.com/tessych/Veyr/releases/latest/download/Veyr-linux-x86_64.tar.gz) · [Veyr for Android](https://github.com/tessych/Veyr-Mobile)
 
 ## Getting started
 
 1. Install Quickshell with compatible Qt, Node.js, Python 3 with Pillow, MPV with mpv-mpris, yt-dlp, FFmpeg and PipeWire.
-2. Download the Linux x86_64 artifact from a successful build. Unzip it and extract the tar archive.
+2. Download the latest Linux archive above and extract it with `tar -xzf Veyr-linux-x86_64.tar.gz`.
 3. Run `./Veyr/launch` from the extraction directory.
 
 ## Listening
@@ -73,7 +73,7 @@ No tracks, URLs, tokens or network requests are added by diagnostics.
 
 From a committed checkout, run `./build-linux.sh` with Git, Go (see lyrics-backend/go.mod), Node.js and GNU tar. The archive uses the tracked runtime files from HEAD and a freshly compiled lyrics bridge. Extract the archive, install the runtime dependencies listed above plus FFmpeg (ffprobe), and run `./Veyr/launch`. The archive does not bundle Qt or Quickshell.
 
-GitHub Actions builds on main, pull requests and manual runs. Push a v-prefixed version tag to publish the archive and checksum on GitHub Releases.
+Each successful push build on main publishes the archive and SHA-256 checksum to [GitHub Releases](https://github.com/tessych/Veyr/releases/latest). Version tags starting with v also publish releases. Pull requests and manual runs only build and test.
 
 ## Credits
 
