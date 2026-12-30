@@ -2,13 +2,26 @@
 
 A Linux music player by [tessych](https://github.com/tessych). Search YouTube and SoundCloud, build playlists, and follow synced lyrics in a player that takes its colors from the cover art.
 
-[Download Linux x86_64](https://github.com/tessych/Veyr/releases/latest/download/Veyr-linux-x86_64.tar.gz) · [Veyr for Android](https://github.com/tessych/Veyr-Mobile)
+[**Скачать установщик Linux x86_64**](https://github.com/tessych/Veyr/releases/latest/download/Veyr-Install.run) · [Android](https://github.com/tessych/Veyr-Mobile) · [Архив для ручной установки](https://github.com/tessych/Veyr/releases/latest/download/Veyr-linux-x86_64.tar.gz)
 
-## Getting started
+## Установка на Linux
 
-1. Install Quickshell with compatible Qt, Node.js, Python 3 with Pillow, MPV with mpv-mpris, yt-dlp, FFmpeg and PipeWire.
-2. Download the latest Linux archive above and extract it with `tar -xzf Veyr-linux-x86_64.tar.gz`.
-3. Run `./Veyr/launch` from the extraction directory.
+1. Нажми **Скачать установщик** выше. Из файлов релиза нужен только `Veyr-Install.run`.
+2. Открой **Загрузки**, нажми на файл правой кнопкой и выбери **Свойства → Права доступа**. Включи **Разрешить выполнение как программы**.
+3. Закрой старый Veyr, в том числе в трее. Дважды щёлкни по установщику и выбери **Запустить**, затем **Установить / обновить**.
+4. Дождись сообщения об установке. Открой меню приложений, набери **Veyr** и нажми на значок. Установщик из «Загрузок» теперь можно удалить.
+
+**Как обновить?** Снова запусти установщик. Он сам скачает свежий архив с GitHub, проверит его и обновит ярлык. Плейлисты, настройки и кэш останутся на месте. Файлы программы лежат в `~/.local/opt/veyr`. Пароль администратора для установки самого плеера не нужен.
+
+**Если вместо окна открывается текстовый редактор**, выбери «Запустить как программу» в контекстном меню файла. Если такого пункта нет, открой терминал в папке загрузок и один раз выполни `python3 Veyr-Install.run --no-gui`. Дальше запускай Veyr из меню.
+
+### Что должно быть установлено
+
+Для окна установщика нужны Python 3.12+ и Tkinter (в Arch Linux пакет `tk`). Для работы плеера нужны Quickshell с совместимой Qt, Node.js, Python с Pillow, MPV с mpv-mpris, yt-dlp, FFmpeg и PipeWire. Если чего-то не хватает, установи эти пакеты через менеджер программ своего дистрибутива. Установщик Veyr не меняет системные пакеты.
+
+### English
+
+Download [Veyr-Install.run](https://github.com/tessych/Veyr/releases/latest/download/Veyr-Install.run), allow execution in file properties and double-click it. Click **Установить / обновить** and launch Veyr from the applications menu. Run the installer again to update. Requires Python 3.12+ and Tkinter, or use `python3 Veyr-Install.run --no-gui`. Runtime dependencies include Quickshell with compatible Qt, Node.js, Pillow, MPV with mpv-mpris, yt-dlp, FFmpeg and PipeWire.
 
 ## Listening
 

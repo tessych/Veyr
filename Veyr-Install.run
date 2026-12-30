@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Per-user Linux installer. Run again to update."""
+import hashlib
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.request
+
+URL = 'https://github.com/tessych/Veyr/releases/latest/download/'
+ARCHIVE = 'Veyr-linux-x86_64.tar.gz'
+APP = 'io.github.tessychlove.veyr'
+
+
+def download(name, path, limit):
+    with urllib.request.urlopen(URL + name, timeout=45) as response, path.open('wb') as out:
+        while chunk := response.read(262144):
+            if out.tell() + len(chunk) > limit:
+                raise ValueError('Слишком большой файл')
+            out.write(chunk)
+
+
+def install(status):
+    if platform.machine() != 'x86_64' or not hasattr(tarfile, 'data_filter'):
+        raise RuntimeError('Нужен Linux x86_64 и Python 3.12 или новее.')
+    root = Path.home() / '.local/opt/veyr'
+    data = Path(os.getenv('XDG_DATA_HOME') or Path.home() / '.local/share')
+    apps = data / 'applications'
+    root.mkdir(parents=True, exist_ok=True)
+    apps.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=root) as temp:
+        stage = Path(temp)
+        status('Скачиваю последнюю версию Veyr…')
+        archive = stage / ARCHIVE
+        download(ARCHIVE + '.sha256', stage / 'checksum', 4096)
+        download(ARCHIVE, archive, 128 << 20)
+        status('Проверяю и распаковываю архив…')
+        digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+        if (stage / 'checksum').read_text().split() != [digest, ARCHIVE]:
+            raise ValueError('Контрольная сумма не совпала. Повтори установку.')
+        with tarfile.open(archive, 'r:gz') as tar:
+            members = tar.getmembers()
+            if any(not (m.isfile() or m.isdir()) or Path(m.name).parts[:1] != ('Veyr',)
+                   or '..' in Path(m.name).parts for m in members):
+                raise ValueError('Недопустимый путь в архиве')
+            tar.extractall(stage, filter='data')
+        src = stage / 'Veyr'
+        for name in ['launch', 'lyrics-bridge', 'app/shell.qml', f'icons/{APP}.svg']:
+            if not (src / name).is_file():
+                raise ValueError('В архиве отсутствует ' + name)
+        for name in ['launch', 'lyrics-bridge']:
+            (src / name).chmod(0o755)
+        # Keep the previous version intact until the new launcher is ready.
+        target = root / digest
+        if not target.exists():
+            src.rename(target)
+        current = root / 'current'
+        (stage / 'current').symlink_to(target)
+        exe = str(current / 'launch')
+        if any(ch in exe for ch in '\n\r"\\`$'):
+            raise ValueError('Неподдерживаемые символы в пути домашней папки')
+        with tempfile.NamedTemporaryFile('w', dir=apps, delete=False) as entry:
+            entry.write(f'''[Desktop Entry]
+Type=Application
+Name=Veyr
+Comment=Music player
+Comment[ru]=Музыкальный плеер
+Exec="{exe.replace('%', '%%')}"
+Icon={current}/icons/{APP}.svg
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+StartupNotify=true
+''')
+        (stage / 'current').replace(current)
+        Path(entry.name).replace(apps / (APP + '.desktop'))
+    if shutil.which('update-desktop-database'):
+        subprocess.run(['update-desktop-database', str(apps)], check=False)
+    missing = [n for n in ('qs','node','mpv','yt-dlp','ffmpeg','ffprobe','flock') if not shutil.which(n)]
+    if not Path('/usr/lib/mpv-mpris/mpris.so').is_file():
+        missing.append('mpv-mpris')
+    try:
+        import PIL
+    except ImportError:
+        missing.append('python-pillow')
+    return 'Veyr установлен. Открой меню приложений и найди Veyr.' + (
+        '\nДля полной работы установи ещё: ' + ', '.join(missing) if missing else '')
+
+
+if __name__ == '__main__':
+    if '--no-gui' in sys.argv:
+        print(install(print))
+    else:
+        import tkinter as tk
+        from tkinter import messagebox
+        import threading
+        import queue
+        window = tk.Tk()
+        window.title('Veyr')
+        window.resizable(False, False)
+        label = tk.Label(window, text='Установить или обновить Veyr?\nЗакрой плеер перед установкой.\nПлейлисты и настройки сохранятся.', padx=32, pady=24)
+        label.pack()
+        events = queue.Queue()
+        def worker():
+            try:
+                events.put(('done', install(lambda msg: events.put(('status', msg)))))
+            except Exception as error:
+                events.put(('error', str(error)))
+        def poll():
+            while not events.empty():
+                kind, msg = events.get()
+                if kind == 'status':
+                    label.config(text=msg)
+                else:
+                    (messagebox.showinfo if kind == 'done' else messagebox.showerror)('Veyr', msg)
+                    window.destroy()
+                    return
+            window.after(100, poll)
+        def start():
+            button.config(state='disabled')
+            threading.Thread(target=worker).start()
+            poll()
+        button = tk.Button(window, text='Установить / обновить', command=start, padx=18, pady=6)
+        button.pack(pady=(0,24))
+        window.mainloop()

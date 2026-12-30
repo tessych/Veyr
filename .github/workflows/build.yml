@@ -25,11 +25,16 @@ jobs:
         with:
           node-version: 22
       - run: ./build-linux.sh
+      - name: Package graphical installer
+        run: |
+          python3 -m py_compile Veyr-Install.run
+          cp Veyr-Install.run dist/
       - run: cd dist && sha256sum Veyr-linux-x86_64.tar.gz > Veyr-linux-x86_64.tar.gz.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: Veyr-linux-x86_64.tar.gz-build
           path: |
+            dist/Veyr-Install.run
             dist/Veyr-linux-x86_64.tar.gz
             dist/Veyr-linux-x86_64.tar.gz.sha256
           if-no-files-found: error
@@ -57,10 +62,10 @@ jobs:
             if [[ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
               latest=false
             fi
-            gh release create "$tag" "$archive" "$archive.sha256" \
+            gh release create "$tag" "$archive" "$archive.sha256" Veyr-Install.run \
               --target "$GITHUB_SHA" --latest="$latest" \
               --title "Veyr Linux · Build $GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" \
-              --notes "Linux x86_64 build from $GITHUB_SHA. Install the dependencies listed in the README, extract the archive and run ./Veyr/launch."
+              --notes "Скачай Veyr-Install.run, разреши запуск в свойствах файла и открой его двойным щелчком. После установки найди Veyr в меню приложений. [Инструкция и зависимости](https://github.com/tessych/Veyr#установка-на-linux)."
           else
-            gh release create "$GITHUB_REF_NAME" "$archive" "$archive.sha256" --verify-tag --generate-notes
+            gh release create "$GITHUB_REF_NAME" "$archive" "$archive.sha256" Veyr-Install.run --verify-tag --generate-notes
           fi
